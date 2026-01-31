@@ -1,28 +1,45 @@
 package main
 
 import (
-	"fmt"
 	"log"
+	"os"
 
 	"github.com/andriyzaec/gator/internal/config"
 )
 
+var (
+	s    = state{}
+	cmds = commands{
+		registeredCommands: make(map[string]func(*state, command) error),
+	}
+)
+
 func main() {
+	// Read config
 	cfg, err := config.Read()
 	if err != nil {
-		log.Fatalf("Error reading config file: %v", err)
+		log.Fatalf("error reading config: %v", err)
+	}
+	s = state{
+		cfg: &cfg,
 	}
 
-	err = cfg.SetUser("lane")
-	if err != nil {
-		log.Fatalf("Error seting user: %v", err)
+	// Registration
+	cmds.register("login", handlerLogin)
+
+	// Check commands
+	osArgs := os.Args
+	if len(osArgs) <= 2 {
+		log.Fatalf("Wrong argument list")
 	}
 
-	cfg, err = config.Read()
-	if err != nil {
-		log.Fatalf("Error reading config file: %v", err)
+	cmdName := osArgs[1]
+	args := osArgs[2:]
+
+	cmd := command{
+		name: cmdName,
+		args: args,
 	}
 
-	fmt.Println("Current config:")
-	fmt.Printf("%+v\n", cfg)
+	cmds.run(&s, cmd)
 }
