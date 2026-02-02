@@ -1,10 +1,14 @@
 package main
 
 import (
+	"database/sql"
 	"log"
 	"os"
 
+	_ "github.com/lib/pq"
+
 	"github.com/andriyzaec/gator/internal/config"
+	"github.com/andriyzaec/gator/internal/database"
 )
 
 var (
@@ -20,26 +24,43 @@ func main() {
 	if err != nil {
 		log.Fatalf("error reading config: %v", err)
 	}
+	db, err := sql.Open("postgres", cfg.DBURL)
+	if err != nil {
+		log.Fatalf("cant open db connection: %v", err)
+	}
+	dbQueries := database.New(db)
+
 	s = state{
+		db:  dbQueries,
 		cfg: &cfg,
 	}
 
 	// Registration
 	cmds.register("login", handlerLogin)
+	cmds.register("register", handlerRegister)
+	cmds.register("reset", handlerReset)
 
 	// Check commands
 	osArgs := os.Args
-	if len(osArgs) <= 2 {
-		log.Fatalf("Wrong argument list")
+	if len(osArgs) <= 1 {
+		log.Fatal("commands expected")
 	}
 
 	cmdName := osArgs[1]
-	args := osArgs[2:]
+	var args []string
+	if len(osArgs) > 2 {
+		args = osArgs[2:]
+	} else {
+		args = []string{}
+	}
 
 	cmd := command{
 		name: cmdName,
 		args: args,
 	}
 
-	cmds.run(&s, cmd)
+	err = cmds.run(&s, cmd)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
