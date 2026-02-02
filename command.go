@@ -67,6 +67,22 @@ func handlerReset(s *state, _ command) error {
 	return err
 }
 
+func handleUsers(s *state, _ command) error {
+	users, err := s.db.GetUsers(context.Background())
+	if err != nil {
+		return err
+	}
+	for _, v := range users {
+		if v.Name != s.cfg.CurrentUserName {
+			fmt.Println("*", v.Name)
+		} else {
+			fmt.Println("*", v.Name, "(current)")
+		}
+	}
+
+	return nil
+}
+
 // Commands
 
 type commands struct {
