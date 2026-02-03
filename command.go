@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/andriyzaec/gator/internal/database"
+	"github.com/andriyzaec/gator/internal/rss"
 	"github.com/google/uuid"
 )
 
@@ -80,6 +81,15 @@ func handleUsers(s *state, _ command) error {
 		}
 	}
 
+	return nil
+}
+
+func handlerAgg(s *state, _ command) error {
+	feed, err := rss.FetchFeed(context.Background(), "https://www.wagslane.dev/index.xml")
+	if err != nil {
+		return err
+	}
+	log.Print(feed)
 	return nil
 }
 

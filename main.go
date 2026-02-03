@@ -40,6 +40,7 @@ func main() {
 	cmds.register("register", handlerRegister)
 	cmds.register("reset", handlerReset)
 	cmds.register("users", handleUsers)
+	cmds.register("agg", handlerAgg)
 
 	// Check commands
 	osArgs := os.Args
