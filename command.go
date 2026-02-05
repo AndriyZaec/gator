@@ -68,7 +68,7 @@ func handlerReset(s *state, _ command) error {
 	return err
 }
 
-func handleUsers(s *state, _ command) error {
+func handlerUsers(s *state, _ command) error {
 	users, err := s.db.GetUsers(context.Background())
 	if err != nil {
 		return err
@@ -91,6 +91,48 @@ func handlerAgg(s *state, _ command) error {
 	}
 	log.Print(feed)
 	return nil
+}
+
+func handlerAddFeed(s *state, cmd command) error {
+	if len(cmd.args) < 2 {
+		return errors.New("bad input")
+	}
+
+	name := cmd.args[0]
+	url := cmd.args[1]
+
+	currUsr, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	createFeedParams := database.CreateFeedParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name:      name,
+		Url:       url,
+		UserID:    currUsr.ID,
+	}
+
+	_, err = s.db.CreateFeed(context.Background(), createFeedParams)
+	return err
+}
+
+func handlerFeeds(s *state, _ command) error {
+	allFeeds, err := s.db.GetFeeds(context.Background())
+	if err != nil {
+		return err
+	}
+
+	for _, v := range allFeeds {
+		fmt.Println("Name:", v.Name)
+		fmt.Println("URL:", v.Url)
+		fmt.Println("User:", v.UserName)
+		fmt.Println()
+	}
+
+	return err
 }
 
 // Commands
