@@ -17,6 +17,8 @@ type command struct {
 	args []string
 }
 
+var bgCtx = context.Background()
+
 func handlerLogin(s *state, cmd command) error {
 	if len(cmd.args) < 1 {
 		return errors.New("no user input")
@@ -94,8 +96,8 @@ func handlerAgg(s *state, _ command) error {
 }
 
 func handlerAddFeed(s *state, cmd command) error {
-	if len(cmd.args) < 2 {
-		return errors.New("bad input")
+	if err := argsValidate(2, cmd.args); err != nil {
+		return err
 	}
 
 	name := cmd.args[0]
@@ -115,7 +117,20 @@ func handlerAddFeed(s *state, cmd command) error {
 		UserID:    currUsr.ID,
 	}
 
-	_, err = s.db.CreateFeed(context.Background(), createFeedParams)
+	feed, err := s.db.CreateFeed(bgCtx, createFeedParams)
+	if err != nil {
+		return err
+	}
+
+	createFeedFollow := database.CreateFeedFollowParams{
+		UserID: currUsr.ID,
+		FeedID: feed.ID,
+	}
+	_, err = s.db.CreateFeedFollow(bgCtx, createFeedFollow)
+	if err != nil {
+		return err
+	}
+
 	return err
 }
 
@@ -135,7 +150,61 @@ func handlerFeeds(s *state, _ command) error {
 	return err
 }
 
+func handlerFollow(s *state, cmd command) error {
+	if err := argsValidate(1, cmd.args); err != nil {
+		return err
+	}
+
+	url := cmd.args[0]
+
+	currUsr, err := s.db.GetUser(bgCtx, s.cfg.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	feed, err := s.db.GetFeedByURL(bgCtx, url)
+	if err != nil {
+		return err
+	}
+
+	createFeedFollow := database.CreateFeedFollowParams{
+		UserID: currUsr.ID,
+		FeedID: feed.ID,
+	}
+	_, err = s.db.CreateFeedFollow(bgCtx, createFeedFollow)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("User:", currUsr.Name, "now following", feed.Name)
+
+	return nil
+}
+
+func handlerFollowing(s *state, _ command) error {
+	feedsFollow, err := s.db.GetFeedFollowsForUser(bgCtx, s.cfg.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("Followed feeds by", s.cfg.CurrentUserName)
+
+	for _, v := range feedsFollow {
+		fmt.Println(v.FeedName)
+	}
+
+	return nil
+}
+
 // Commands
+
+func argsValidate(required int, args []string) error {
+	if len(args) < required {
+		return errors.New("additional args required")
+	}
+
+	return nil
+}
 
 type commands struct {
 	registeredCommands map[string]func(*state, command) error
