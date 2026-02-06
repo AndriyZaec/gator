@@ -177,6 +177,11 @@ func handlerFollowing(s *state, _ command) error {
 		return err
 	}
 
+	if len(feedsFollow) < 1 {
+		fmt.Println("No followings for", s.cfg.CurrentUserName)
+		return nil
+	}
+
 	fmt.Println("Followed feeds by", s.cfg.CurrentUserName)
 
 	for _, v := range feedsFollow {
@@ -190,6 +195,23 @@ func handlerUnfollow(s *state, cmd command, user database.User) error {
 	if err := argsValidate(1, cmd.args); err != nil {
 		return err
 	}
+
+	feedURL := cmd.args[0]
+
+	feed, err := s.db.GetFeedByURL(bgCtx, feedURL)
+	if err != nil {
+		return err
+	}
+
+	err = s.db.DeleteFeedFollow(bgCtx, database.DeleteFeedFollowParams{
+		UserID: user.ID,
+		FeedID: feed.ID,
+	})
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 // Commands
