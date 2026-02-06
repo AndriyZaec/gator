@@ -95,7 +95,7 @@ func handlerAgg(s *state, _ command) error {
 	return nil
 }
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if err := argsValidate(2, cmd.args); err != nil {
 		return err
 	}
@@ -103,18 +103,13 @@ func handlerAddFeed(s *state, cmd command) error {
 	name := cmd.args[0]
 	url := cmd.args[1]
 
-	currUsr, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if err != nil {
-		return err
-	}
-
 	createFeedParams := database.CreateFeedParams{
 		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		Name:      name,
 		Url:       url,
-		UserID:    currUsr.ID,
+		UserID:    user.ID,
 	}
 
 	feed, err := s.db.CreateFeed(bgCtx, createFeedParams)
@@ -123,7 +118,7 @@ func handlerAddFeed(s *state, cmd command) error {
 	}
 
 	createFeedFollow := database.CreateFeedFollowParams{
-		UserID: currUsr.ID,
+		UserID: user.ID,
 		FeedID: feed.ID,
 	}
 	_, err = s.db.CreateFeedFollow(bgCtx, createFeedFollow)
@@ -150,17 +145,12 @@ func handlerFeeds(s *state, _ command) error {
 	return err
 }
 
-func handlerFollow(s *state, cmd command) error {
+func handlerFollow(s *state, cmd command, user database.User) error {
 	if err := argsValidate(1, cmd.args); err != nil {
 		return err
 	}
 
 	url := cmd.args[0]
-
-	currUsr, err := s.db.GetUser(bgCtx, s.cfg.CurrentUserName)
-	if err != nil {
-		return err
-	}
 
 	feed, err := s.db.GetFeedByURL(bgCtx, url)
 	if err != nil {
@@ -168,7 +158,7 @@ func handlerFollow(s *state, cmd command) error {
 	}
 
 	createFeedFollow := database.CreateFeedFollowParams{
-		UserID: currUsr.ID,
+		UserID: user.ID,
 		FeedID: feed.ID,
 	}
 	_, err = s.db.CreateFeedFollow(bgCtx, createFeedFollow)
@@ -176,7 +166,7 @@ func handlerFollow(s *state, cmd command) error {
 		return err
 	}
 
-	fmt.Println("User:", currUsr.Name, "now following", feed.Name)
+	fmt.Println("User:", user.Name, "now following", feed.Name)
 
 	return nil
 }
@@ -194,6 +184,12 @@ func handlerFollowing(s *state, _ command) error {
 	}
 
 	return nil
+}
+
+func handlerUnfollow(s *state, cmd command, user database.User) error {
+	if err := argsValidate(1, cmd.args); err != nil {
+		return err
+	}
 }
 
 // Commands

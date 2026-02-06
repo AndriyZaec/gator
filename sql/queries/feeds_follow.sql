@@ -19,3 +19,7 @@ WITH selected_user as (
   FROM feed_follows
   INNER JOIN feeds ON feed_follows.feed_id = feeds.id
   INNER JOIN selected_user ON feed_follows.user_id = selected_user.id;
+
+  -- name: DeleteFeedFollow :exec
+  DELETE FROM feed_follows
+    WHERE user_id = $1::uuid AND feed_id = $2::uuid;
