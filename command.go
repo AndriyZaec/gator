@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strconv"
 	"time"
 
 	"github.com/andriyzaec/gator/internal/database"
@@ -217,6 +218,31 @@ func handlerUnfollow(s *state, cmd command, user database.User) error {
 	})
 	if err != nil {
 		return err
+	}
+
+	return nil
+}
+
+func handlerBrowse(s *state, cmd command, user database.User) error {
+	var limit int
+	limit, err := strconv.Atoi(cmd.args[0])
+	if err != nil {
+		limit = 2
+	}
+
+	posts, err := s.db.GetPostsForUser(bgCtx, database.GetPostsForUserParams{
+		UserID: user.ID,
+		Limit:  int32(limit),
+	})
+	if err != nil {
+		return err
+	}
+
+	for _, p := range posts {
+		fmt.Println(p.Title)
+		fmt.Println(p.PublishedAt.Format("2006/01/02 15:04:05"))
+		fmt.Println(p.Url)
+		fmt.Println()
 	}
 
 	return nil
