@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/andriyzaec/gator/internal/database"
-	"github.com/andriyzaec/gator/internal/rss"
 	"github.com/google/uuid"
 )
 
@@ -86,13 +85,22 @@ func handlerUsers(s *state, _ command) error {
 	return nil
 }
 
-func handlerAgg(s *state, _ command) error {
-	feed, err := rss.FetchFeed(context.Background(), "https://www.wagslane.dev/index.xml")
+func handlerAgg(s *state, cmd command) error {
+	if err := argsValidate(1, cmd.args); err != nil {
+		return err
+	}
+
+	timeBetweenReqs, err := time.ParseDuration(cmd.args[0])
 	if err != nil {
 		return err
 	}
-	log.Print(feed)
-	return nil
+
+	fmt.Println("Collecting feeds every", cmd.args[0])
+	ticker := time.NewTicker(timeBetweenReqs)
+
+	for ; ; <-ticker.C {
+		scrapeFeeds(s)
+	}
 }
 
 func handlerAddFeed(s *state, cmd command, user database.User) error {
