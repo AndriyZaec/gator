@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/andriyzaec/gator/internal/database"
 	"github.com/andriyzaec/gator/internal/rss"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 func scrapeFeeds(s *state) {
@@ -32,24 +34,34 @@ func scrapeFeeds(s *state) {
 		return
 	}
 
-	bgCtx = context.Background()
-	parsedCount := 0
+	storedCount := 0
 	for _, v := range feed.Channel.Item {
 		parsedItem, err := parseItem(feedToFetch.ID, v)
 		if err != nil {
 			fmt.Println("can't parse item", v.Title, "reason:", err)
 			continue
 		}
-		_, err = s.db.CreatePost(bgCtx, parsedItem)
+		_, err = s.db.CreatePost(context.Background(), parsedItem)
 		if err != nil {
-			fmt.Println("can't store item", v.Title, "reason:", err)
+			var psqlErr *pq.Error
+			// if key dublicate, continue to next one
+			if errors.As(err, &psqlErr); psqlErr.Code == "23505" {
+				continue
+			} else {
+				fmt.Println("can't store item", v.Title, "reason:", err)
+			}
+
 			continue
 		}
 	}
-	fmt.Println("Stored", parsedCount, "from", feed.Channel.Title)
+	if storedCount > 0 {
+		fmt.Println("Stored fresh entries", storedCount, "from", feed.Channel.Title)
+	} else {
+		fmt.Println("No new entries to store")
+	}
 }
 
-func parseItem(feedId uuid.UUID, item rss.RSSItem) (database.CreatePostParams, error) {
+func parseItem(feedID uuid.UUID, item rss.RSSItem) (database.CreatePostParams, error) {
 	parsedDate, err := parseRSSDate(item.PubDate)
 	if err != nil {
 		return database.CreatePostParams{}, err
@@ -59,7 +71,7 @@ func parseItem(feedId uuid.UUID, item rss.RSSItem) (database.CreatePostParams, e
 		Url:         item.Link,
 		Description: item.Description,
 		PublishedAt: parsedDate,
-		FeedID:      feedId,
+		FeedID:      feedID,
 	}, nil
 }
 
