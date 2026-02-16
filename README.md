@@ -78,6 +78,45 @@ Common commands:
 
 Go programs are statically compiled binaries, so after `go build` or `go install`, you can run `gator` directly.
 
+## Architecture
+
+`gator` is a CLI-first RSS aggregator with a PostgreSQL backend.
+
+1. **CLI Layer** (`main.go`, `*_handlers.go`)
+   - Parses command-line arguments and routes to command handlers.
+2. **Config Layer** (`internal/config`)
+   - Reads/writes `~/.gatorconfig.json` (`db_url`, `current_user_name`).
+3. **Data Layer** (`internal/database`, `sql/queries`, `sql/schema`)
+   - Uses sqlc-generated PostgreSQL queries and Goose migrations.
+4. **Ingestion Layer** (`scraper.go`, `internal/rss`)
+   - Fetches RSS feeds on intervals and stores new posts.
+5. **User Flow**
+   - Register/login -> add/follow feeds -> aggregate posts -> browse results.
+
+## Folder Structure
+
+```text
+gator/
+├── main.go              # Entry point, command registration
+├── command.go           # Command type and dispatcher
+├── state.go             # App state (DB + config)
+├── middleware.go         # Auth middleware
+├── user_handlers.go     # register, login, users, reset
+├── feed_handlers.go     # addfeed, feeds, agg, browse
+├── follow_handlers.go   # follow, following, unfollow
+├── scraper.go           # RSS fetch and post storage
+├── go.mod
+├── go.sum
+├── sqlc.yaml
+├── internal/
+│   ├── config/          # Config read/write (~/.gatorconfig.json)
+│   ├── database/        # sqlc-generated query bindings
+│   └── rss/             # RSS fetch and parse logic
+└── sql/
+    ├── schema/          # Goose migration files
+    └── queries/         # sqlc query definitions
+```
+
 ## Roadmap
 
 - [x] Build a Go-based CLI RSS aggregator (`gator`)
